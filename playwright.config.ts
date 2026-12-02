@@ -7,6 +7,9 @@ import { defineConfig, devices } from '@playwright/test';
 // import dotenv from 'dotenv';
 // import path from 'path';
 // dotenv.config({ path: path.resolve(__dirname, '.env') });
+import { loadEnvFile } from 'node:process';
+
+loadEnvFile(new URL('./.env', import.meta.url));
 
 /**
  * See https://playwright.dev/docs/test-configuration.
@@ -75,6 +78,9 @@ export default defineConfig({
   webServer: {
     command: 'npm run start',
     url: 'http://localhost:4000',
+    env: {
+      BURGER_API_URL: 'https://norma.ffapi.ru/api',
+    },
     reuseExistingServer: !process.env.CI,
-  }
+  },
 });

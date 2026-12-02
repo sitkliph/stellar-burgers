@@ -62,5 +62,3 @@ export const { addIngredient, moveIngredient, removeIngredient, cleanConstructor
   constructorSlice.actions;
 
 export const { getConstructor } = constructorSlice.selectors;
-
-export const constructorInitialState = initialState;

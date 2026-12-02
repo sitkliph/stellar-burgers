@@ -1,25 +1,18 @@
-import * as api from '@api';
-import { expect, test, describe, afterEach, beforeEach } from '@jest/globals';
-import { configureStore } from '@reduxjs/toolkit';
+import { expect, test, describe } from '@jest/globals';
 import { getIngredients, ingredientSlice } from '@slices';
 
-import { rootReducer } from '@services/rootReducer.ts';
 import { ingredientsData } from '@utils/test-data';
 
-import type appStore from '@services/store';
-import type { TIngredient } from '@utils-types';
+import type { TIngredientState } from '@slices/types';
 
-const getIngredientsSpy = jest.spyOn(api, 'getIngredientsApi');
+const initialState: TIngredientState = {
+  ingredients: [],
+  loading: false,
+  error: null,
+};
+const requestId = 'ingredients-request';
 
 describe('Тест редьюсера слайса ingredients', () => {
-  let store: typeof appStore;
-  beforeEach(() => {
-    store = configureStore({ reducer: rootReducer });
-  });
-  afterEach(() => {
-    getIngredientsSpy.mockReset();
-  });
-
   test('Проверка обработки несуществующего экшена', () => {
     const state = ingredientSlice.reducer(undefined, { type: 'UNKNOWN' });
     expect(state).toEqual({
@@ -28,40 +21,43 @@ describe('Тест редьюсера слайса ingredients', () => {
       error: null,
     });
   });
-  test('Проверка успешной загрузки ингредиентов', async () => {
-    const expectedResult: TIngredient[] = ingredientsData;
-    getIngredientsSpy.mockResolvedValue(expectedResult);
 
-    await store.dispatch(getIngredients());
+  test('Проверка успешной загрузки ингредиентов', () => {
+    const previousState = { ...initialState, loading: true };
+    const action = getIngredients.fulfilled(ingredientsData, requestId, undefined);
 
-    const { ingredients, loading, error } = store.getState().ingredient;
-    expect(ingredients).toEqual(expectedResult);
-    expect(loading).toBe(false);
-    expect(error).toBe(null);
-    expect(getIngredientsSpy).toHaveBeenCalledTimes(1);
+    const state = ingredientSlice.reducer(previousState, action);
+
+    expect(state).toEqual({
+      ingredients: ingredientsData,
+      loading: false,
+      error: null,
+    });
   });
-  test('Проверка ошибки сервера', async () => {
-    const response = {
-      success: false,
-      message: 'Не удалось выполнить запрос к серверу',
+
+  test('Проверка ошибки сервера', () => {
+    const previousState = { ...initialState, loading: true };
+    const message = 'Тестовая ошибка загрузки ингредиентов';
+    const action = getIngredients.rejected(new Error(message), requestId, undefined);
+
+    const state = ingredientSlice.reducer(previousState, action);
+
+    expect(state).toMatchObject({
+      ingredients: [],
+      loading: false,
+      error: { message },
+    });
+  });
+
+  test('Проверка ожидания ответа сервера', () => {
+    const previousState = {
+      ...initialState,
+      error: { message: 'Ошибка предыдущего запроса' },
     };
-    getIngredientsSpy.mockRejectedValue(api.toApiError(response));
+    const action = getIngredients.pending(requestId, undefined);
 
-    await store.dispatch(getIngredients());
+    const state = ingredientSlice.reducer(previousState, action);
 
-    const { ingredients, loading, error } = store.getState().ingredient;
-    expect(ingredients).toEqual([]);
-    expect(loading).toBe(false);
-    expect(error?.message).toBe(response.message);
-    expect(getIngredientsSpy).toHaveBeenCalledTimes(1);
-  });
-  test('Проверка ожидания ответа сервера', async () => {
-    getIngredientsSpy.mockResolvedValue([]);
-    const request = store.dispatch(getIngredients());
-    const { ingredients, loading, error } = store.getState().ingredient;
-    expect(ingredients).toEqual([]);
-    expect(loading).toBe(true);
-    expect(error).toBe(null);
-    await request;
+    expect(state).toEqual({ ingredients: [], loading: true, error: null });
   });
 });

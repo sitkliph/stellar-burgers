@@ -4,7 +4,6 @@ import {
   moveIngredient,
   removeIngredient,
   cleanConstructor,
-  constructorInitialState,
   constructorSlice,
 } from '@slices';
 
@@ -14,6 +13,10 @@ const bun = { ...bunData, id: 'constructor-bun' };
 const firstIngredient = { ...ingredientData, id: 'constructor-ingredient-1' };
 const secondIngredient = { ...ingredientData, id: 'constructor-ingredient-2' };
 
+const constructorInitialState = {
+  bun: null,
+  ingredients: [],
+};
 const filledState = {
   bun,
   ingredients: [firstIngredient, secondIngredient],
@@ -40,14 +43,20 @@ describe('Тест редьюсера слайса constructor', () => {
   test.each([
     { id: firstIngredient.id, offset: 1 },
     { id: secondIngredient.id, offset: -1 },
-  ] as const)('Перемещения ингредиента со смещением $offset', ({ id, offset }) => {
-    const state = constructorSlice.reducer(filledState, moveIngredient({ id, offset }));
+  ] as const)(
+    'Проверка перемещения ингредиента со смещением $offset',
+    ({ id, offset }) => {
+      const state = constructorSlice.reducer(
+        filledState,
+        moveIngredient({ id, offset })
+      );
 
-    expect(state).toEqual({
-      bun,
-      ingredients: [secondIngredient, firstIngredient],
-    });
-  });
+      expect(state).toEqual({
+        bun,
+        ingredients: [secondIngredient, firstIngredient],
+      });
+    }
+  );
 
   test('Проверка удаления ингредиента', () => {
     const state = constructorSlice.reducer(
