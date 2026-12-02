@@ -1,4 +1,4 @@
-import { existsSync, rmSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 import { expect, test } from '@playwright/test';
@@ -31,74 +31,10 @@ const getIngredient = async (
 };
 
 test.describe('Тестирование страницы конструктора бургера', () => {
-  test.beforeAll(async ({ browser }, { project }) => {
-    if (existsSync(ingredientsHar) && existsSync(userHar) && existsSync(orderHar))
-      return;
-
-    let recordingFailed = false;
-    const page = await browser.newPage({ baseURL: project.use.baseURL });
-    try {
-      await page.routeFromHAR(ingredientsHar, {
-        url: '**/api/ingredients',
-        update: true,
-        updateContent: 'embed',
-      });
-      await page.routeFromHAR(userHar, {
-        url: '**/api/auth/user',
-        update: true,
-        updateContent: 'embed',
-      });
-      await page.routeFromHAR(orderHar, {
-        url: '**/api/orders',
-        update: true,
-        updateContent: 'embed',
-      });
-
-      const [ingredientsResponse] = await Promise.all([
-        page.waitForResponse('**/api/ingredients'),
-        page.goto('/'),
-      ]);
-      await ingredientsResponse.finished();
-
-      const email = process.env.EMAIL;
-      const password = process.env.PASSWORD;
-      if (!email || !password) {
-        throw new Error('Задайте данные авторизации в файле .env');
-      }
-      await page.getByText('Личный кабинет').click();
-      await page.locator('input[name="email"]').fill(email);
-      await page.locator('input[name="password"]').fill(password);
-      await page.getByRole('button', { name: 'Войти', exact: true }).click();
-      await page.waitForURL('**/profile');
-      const [userResponse] = await Promise.all([
-        page.waitForResponse('**/api/auth/user'),
-        page.goto('/'),
-      ]);
-      await userResponse.finished();
-
-      const bun = await getIngredient(page);
-      await bun.addButton.click();
-      const filling = await getIngredient(page, 'Начинки');
-      await filling.addButton.click();
-      const [orderResponse] = await Promise.all([
-        page.waitForResponse('**/api/orders'),
-        page
-          .getByRole('button', {
-            name: 'Оформить заказ',
-            exact: true,
-          })
-          .click(),
-      ]);
-      await orderResponse.finished();
-    } catch (error) {
-      recordingFailed = true;
-      throw error;
-    } finally {
-      await page.close();
-      if (recordingFailed) {
-        rmSync(ingredientsHar, { force: true });
-        rmSync(userHar, { force: true });
-        rmSync(orderHar, { force: true });
+  test.beforeAll(() => {
+    for (const harPath of [ingredientsHar, userHar, orderHar]) {
+      if (!existsSync(harPath)) {
+        throw new Error(`Не найдена HAR-фикстура: ${harPath}`);
       }
     }
   });
@@ -178,6 +114,9 @@ test.describe('Тестирование страницы конструктор�
         path: '/',
       },
     ]);
+    await page.addInitScript(() => {
+      localStorage.setItem('refreshToken', 'test-refresh-token');
+    });
 
     await page.goto('/');
     const bun = await getIngredient(page);
