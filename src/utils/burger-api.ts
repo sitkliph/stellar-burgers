@@ -16,7 +16,7 @@ type TServerResponse<T = unknown> = {
  * payload is wrapped in a real Error before rejecting. The original body is
  * kept in `cause` for debugging.
  */
-const toApiError = (payload: unknown): Error => {
+export const toApiError = (payload: unknown): Error => {
   const message =
     typeof payload === 'object' &&
     payload !== null &&
